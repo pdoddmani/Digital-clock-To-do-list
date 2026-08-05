@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Clock & To-Do Reminder</title>
+
+<style>
+
+/* ===========================
+   GOOGLE FONT
+=========================== */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap');
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+/* Background */
+body{
+    background:linear-gradient(135deg,#0f172a,#1e293b,#111827);
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    min-height:100vh;
+    color:white;
+    padding:20px;
+}
+
+/* Main Card */
+.container{
+    width:420px;
+    max-width:100%;
+    background:rgba(255,255,255,.08);
+    backdrop-filter:blur(15px);
+    border-radius:25px;
+    padding:25px;
+    box-shadow:0 20px 45px rgba(0,0,0,.4);
+}
+
+/* Heading */
+h1{
+    text-align:center;
+    margin-bottom:20px;
+    font-size:30px;
+}
+
+/* Clock */
+.clock{
+    text-align:center;
+    margin-bottom:25px;
+}
+
+#time{
+    font-size:48px;
+    font-weight:bold;
+    letter-spacing:2px;
+}
+
+#date{
+    margin-top:8px;
+    color:#b8c1cc;
+}
+
+/* Inputs */
+.input-group{
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+}
+
+input{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    outline:none;
+    font-size:15px;
+}
+
+button{
+    padding:12px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    background:#38bdf8;
+    color:white;
+    font-size:16px;
+    transition:.3s;
+}
+
+button:hover{
+    background:#0ea5e9;
+}
+
+/* Todo List */
+ul{
+    margin-top:20px;
+    list-style:none;
+}
+
+li{
+    background:rgba(255,255,255,.07);
+    border-radius:15px;
+    margin-bottom:12px;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+.task-info{
+    display:flex;
+    flex-direction:column;
+}
+
+.task{
+    font-weight:600;
+}
+
+.reminder{
+    color:#94a3b8;
+    font-size:13px;
+}
+
+/* Delete Button */
+.delete{
+    background:#ef4444;
+    padding:8px 12px;
+    border-radius:10px;
+}
+
+.delete:hover{
+    background:#dc2626;
+}
+
+/* Footer */
+.footer{
+    text-align:center;
+    margin-top:20px;
+    color:#94a3b8;
+    font-size:13px;
+}
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<h1>⏰ Digital Clock </h1>
+
+<div class="clock">
+<div id="time">00:00:00</div>
+<div id="date">Loading...</div>
+</div>
+
+<div class="input-group">
+
+<input type="text" id="task" placeholder="Enter your task">
+
+<input type="datetime-local" id="reminder">
+
+<button onclick="addTask()">
+➕ Add Task
+</button>
+
+</div>
+
+<ul id="list"></ul>
+
+<div class="footer">
+Made with ❤️ using HTML CSS JavaScript
+</div>
+
+</div>
+
+<script>
+
+/* ====================================
+   LIVE DIGITAL CLOCK
+==================================== */
+
+function updateClock(){
+
+const now=new Date();
+
+/* Time */
+
+document.getElementById("time").innerHTML=
+now.toLocaleTimeString();
+
+/* Date */
+
+document.getElementById("date").innerHTML=
+now.toDateString();
+
+}
+
+setInterval(updateClock,1000);
+
+updateClock();
+
+/* ====================================
+   LOCAL STORAGE
+==================================== */
+
+let tasks=JSON.parse(localStorage.getItem("tasks"))||[];
+
+/* ====================================
+   SAVE DATA
+==================================== */
+
+function saveTasks(){
+localStorage.setItem("tasks",JSON.stringify(tasks));
+}
+
+/* ====================================
+   DISPLAY TASKS
+==================================== */
+
+function displayTasks(){
+
+const list=document.getElementById("list");
+
+list.innerHTML="";
+
+tasks.forEach((item,index)=>{
+
+const li=document.createElement("li");
+
+li.innerHTML=`
+
+<div class="task-info">
+
+<span class="task">${item.task}</span>
+
+<span class="reminder">
+🔔 ${new Date(item.time).toLocaleString()}
+</span>
+
+</div>
+
+<button class="delete"
+onclick="deleteTask(${index})">
+
+Delete
+
+</button>
+
+`;
+
+list.appendChild(li);
+
+});
+
+}
+
+/* ====================================
+   ADD TASK
+==================================== */
+
+function addTask(){
+
+const task=document.getElementById("task").value;
+
+const reminder=document.getElementById("reminder").value;
+
+if(task==""||reminder==""){
+
+alert("Please fill all fields.");
+
+return;
+
+}
+
+tasks.push({
+
+task:task,
+
+time:reminder,
+
+done:false
+
+});
+
+saveTasks();
+
+displayTasks();
+
+document.getElementById("task").value="";
+document.getElementById("reminder").value="";
+
+}
+
+/* ====================================
+   DELETE TASK
+==================================== */
+
+function deleteTask(index){
+
+tasks.splice(index,1);
+
+saveTasks();
+
+displayTasks();
+
+}
+
+/* ====================================
+   ASK NOTIFICATION PERMISSION
+==================================== */
+
+if(Notification.permission!=="granted"){
+
+Notification.requestPermission();
+
+}
+
+/* ====================================
+   CHECK REMINDERS EVERY SECOND
+==================================== */
+
+setInterval(()=>{
+
+const now=new Date().getTime();
+
+tasks.forEach((item)=>{
+
+if(!item.done){
+
+const reminderTime=new Date(item.time).getTime();
+
+if(now>=reminderTime){
+
+item.done=true;
+
+saveTasks();
+
+/* Browser Notification */
+
+if(Notification.permission==="granted"){
+
+new Notification("⏰ Reminder!",{
+
+body:item.task,
+
+icon:"https://cdn-icons-png.flaticon.com/512/1827/1827392.png"
+
+});
+
+}
+
+/* Play Beep */
+
+const audio=new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+
+audio.play();
+
+/* Popup */
+
+alert("Reminder:\n\n"+item.task);
+
+}
+
+}
+
+});
+
+},1000);
+
+/* ====================================
+   INITIAL DISPLAY
+==================================== */
+
+displayTasks();
+
+</script>
+
+</body>
+</html>
